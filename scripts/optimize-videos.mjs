@@ -49,18 +49,27 @@ for (const [inputRel, outputRel, scale, bitrate] of jobs) {
   console.log(`[video] listo ${outputRel} ${(statSync(output).size / 1024 / 1024).toFixed(2)} MB`);
 }
 
-// Find the first frame with meaningful visible content, including after a fade.
+// Sample the opening six seconds and choose an early, well-exposed frame
+// relative to the video's own brightness and contrast, preserving its grading.
 for (const [, outputRel] of jobs) {
   const video = resolve(outputRel);
   const poster = resolve(outputRel.replace(/-web\.mp4$/, '-first-frame.webp'));
   const result = spawnSync(ffmpegPath, [
-    '-v', 'info', '-i', video, '-an',
-    '-vf', "scale=160:-2,blackframe=amount=0:threshold=40,metadata=mode=select:key=lavfi.blackframe.pblack:value=85:function=less,showinfo",
-    '-frames:v', '1', '-f', 'null', '-',
+    '-v', 'info', '-i', video, '-t', '6', '-an',
+    '-vf', 'fps=5,scale=160:-2,showinfo',
+    '-f', 'null', '-',
   ], { encoding: 'utf8', maxBuffer: 32 * 1024 * 1024 });
   if (result.status !== 0) throw new Error('Poster scan failed: ' + outputRel);
-  const match = result.stderr.match(/pts_time:([0-9.]+)/);
-  const time = match ? Number(match[1]) : 0;
+  const frames = [...result.stderr.matchAll(/pts_time:([\d.]+).*?mean:\[\s*([\d.]+)[^\]]*\].*?stdev:\[\s*([\d.]+)/g)]
+    .map(m => ({ time: Number(m[1]), light: Math.max(0, Number(m[2]) - 16), contrast: Number(m[3]) }))
+    .map(f => ({ ...f, score: f.light + f.contrast }));
+  if (!frames.length) throw new Error('No poster samples: ' + outputRel);
+  const ranked = [...frames].sort((a, b) => b.score - a.score);
+  const reference = ranked[Math.floor((ranked.length - 1) * 0.2)].score;
+  const chosen = frames.find((f, i) => f.score >= reference * 0.85 &&
+    f.light >= 18 && f.contrast >= 10 &&
+    frames[i + 1]?.score >= reference * 0.8) ?? ranked[0];
+  const time = chosen.time;
   runFfmpeg([
     '-y', '-i', video, '-ss', String(time), '-map', '0:v:0',
     '-frames:v', '1', '-c:v', 'libwebp', '-lossless', '1', poster,
