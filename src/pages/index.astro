@@ -31,33 +31,33 @@ const pageDescription = 'Productora audiovisual en Santiago especializada en con
 </Layout>
 
 <script>
-  import posterTimes from '../poster-times.generated.json';
-  const starts = posterTimes as Record<string, number>;
   const initialized = new WeakSet<HTMLVideoElement>();
+  const pending = new WeakMap<HTMLVideoElement, number>();
   function playFromPoster(video: HTMLVideoElement, restart = false) {
     if (!restart && initialized.has(video)) return video.play();
-    const start = starts[new URL(video.src, location.href).pathname] ?? 0;
     const cover = video.parentElement?.querySelector<HTMLElement>('.poster-cover');
     if (cover) cover.hidden = false;
+    const token = (pending.get(video) ?? 0) + 1;
+    pending.set(video, token);
     initialized.add(video);
-    const seek = () => { video.currentTime = start; };
-    if (video.readyState >= 1) seek();
-    else video.addEventListener('loadedmetadata', seek, { once: true });
+    if (restart && video.currentTime > 0) video.currentTime = 0;
     const reveal = () => {
-      if (video.seeking || video.currentTime < start || video.paused) return;
+      if (pending.get(video) !== token || video.paused || video.seeking) return;
       if (cover) cover.hidden = true;
-      video.removeEventListener('timeupdate', reveal);
     };
-    if (typeof video.requestVideoFrameCallback !== 'function') video.addEventListener('timeupdate', reveal);
     if (typeof video.requestVideoFrameCallback === 'function') {
-      const frame = (_now: number, metadata: VideoFrameCallbackMetadata) => {
-        if (!video.seeking && metadata.mediaTime >= start && !video.paused) reveal();
-        else if (!video.paused) video.requestVideoFrameCallback(frame);
+      const frame = () => {
+        if (pending.get(video) !== token) return;
+        if (video.seeking || video.paused) video.requestVideoFrameCallback(frame);
+        else reveal();
       };
       video.requestVideoFrameCallback(frame);
+    } else {
+      video.addEventListener('playing', reveal, { once: true });
     }
     return video.play().catch(err => { initialized.delete(video); throw err; });
   }
+
   // 1. Reveal animation on scroll (fade in)
   const revealObserver = new IntersectionObserver(entries => {
     entries.forEach(e => {
