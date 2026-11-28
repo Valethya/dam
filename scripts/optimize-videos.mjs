@@ -1,5 +1,5 @@
 import { spawnSync } from 'node:child_process';
-import { existsSync, rmSync, statSync } from 'node:fs';
+import { existsSync, rmSync, statSync, writeFileSync } from 'node:fs';
 import { resolve } from 'node:path';
 import ffmpegPath from 'ffmpeg-static';
 
@@ -49,6 +49,8 @@ for (const [inputRel, outputRel, scale, bitrate] of jobs) {
   console.log(`[video] listo ${outputRel} ${(statSync(output).size / 1024 / 1024).toFixed(2)} MB`);
 }
 
+const posterTimes = {};
+
 // Sample the opening six seconds and choose an early, well-exposed frame
 // relative to the video's own brightness and contrast, preserving its grading.
 for (const [, outputRel] of jobs) {
@@ -70,9 +72,12 @@ for (const [, outputRel] of jobs) {
     f.light >= 18 && f.contrast >= 10 &&
     frames[i + 1]?.score >= reference * 0.8) ?? ranked[0];
   const time = chosen.time;
+  posterTimes['/' + outputRel.replace(/^public\//, '')] = time;
   runFfmpeg([
     '-y', '-i', video, '-ss', String(time), '-map', '0:v:0',
     '-frames:v', '1', '-c:v', 'libwebp', '-lossless', '1', poster,
   ], poster);
   console.log(`[video] poster listo ${poster} @ ${time}s`);
 }
+
+writeFileSync(resolve('src/poster-times.generated.json'), JSON.stringify(posterTimes));
