@@ -48,8 +48,8 @@ const pageDescription = 'Productora audiovisual en Santiago especializada en con
       if (cover) cover.hidden = true;
       video.removeEventListener('timeupdate', reveal);
     };
-    video.addEventListener('timeupdate', reveal);
-    if ('requestVideoFrameCallback' in video) {
+    if (typeof video.requestVideoFrameCallback !== 'function') video.addEventListener('timeupdate', reveal);
+    if (typeof video.requestVideoFrameCallback === 'function') {
       const frame = (_now: number, metadata: VideoFrameCallbackMetadata) => {
         if (!video.seeking && metadata.mediaTime >= start && !video.paused) reveal();
         else if (!video.paused) video.requestVideoFrameCallback(frame);
@@ -119,7 +119,7 @@ const pageDescription = 'Productora audiovisual en Santiago especializada en con
   const cards = document.querySelectorAll('.grid .card');
   cards.forEach(card => {
     const video = card.querySelector('video.card-video');
-    const img = card.querySelector('img.card-video');
+    const img = card.querySelector('img.card-video:not(.poster-cover)');
 
     // Handle video items
     if (video instanceof HTMLVideoElement && supportsHover) {
