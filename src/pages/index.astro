@@ -119,27 +119,38 @@ const pageDescription = 'Productora audiovisual en Santiago especializada en con
 
   // 3. Click / Tap & Hover interaction for videos and animated images
   const cards = document.querySelectorAll('.grid .card');
+  if (supportsHover) {
+    let pointerPosition: { x: number; y: number } | null = null;
+    let hoveredCard: Element | null = null;
+    // Scrolling under a stationary cursor can emit enter/leave events. Only
+    // actual pointer movement may override the selected video or pause on exit.
+    document.addEventListener('pointermove', event => {
+      if (event.pointerType !== 'mouse') return;
+      if (pointerPosition?.x === event.clientX && pointerPosition?.y === event.clientY) return;
+      pointerPosition = { x: event.clientX, y: event.clientY };
+      const nextCard = event.target instanceof Element ? event.target.closest('.grid .card') : null;
+      if (nextCard === hoveredCard) return;
+      const previousCard = hoveredCard;
+      hoveredCard = nextCard;
+      const video = nextCard?.querySelector('video.card-video');
+      if (!(video instanceof HTMLVideoElement)) {
+        if (previousCard === activeCard) {
+          const previousVideo = previousCard?.querySelector('video.card-video');
+          if (previousVideo instanceof HTMLVideoElement) previousVideo.pause();
+        }
+        return;
+      }
+      activeCard = nextCard;
+      document.querySelectorAll('video.card-video').forEach(otherVideo => {
+        if (otherVideo !== video) otherVideo.pause();
+      });
+      playFromPoster(video, true).catch(err => console.log('Hover play failed:', err));
+    });
+  }
+
   cards.forEach(card => {
     const video = card.querySelector('video.card-video');
     const img = card.querySelector('img.card-video:not(.poster-cover)');
-
-    // Handle video items
-    if (video instanceof HTMLVideoElement && supportsHover) {
-      card.addEventListener('mouseenter', () => {
-        activeCard = card;
-
-        document.querySelectorAll('video.card-video').forEach(otherVideo => {
-          if (otherVideo !== video) {
-            otherVideo.pause();
-          }
-        });
-        playFromPoster(video, true).catch(err => console.log('Hover play failed:', err));
-      });
-
-      card.addEventListener('mouseleave', () => {
-        video.pause();
-      });
-    }
 
     // Handle animated WebP items with posters
     if (img && supportsHover) {
