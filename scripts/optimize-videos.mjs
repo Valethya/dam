@@ -12,6 +12,8 @@ const jobs = [
   ['public/videos/matrimoniopm.mov', 'public/videos/matrimoniopm-web.mp4', '1080:720', '3020k'],
   ['public/videos/nikkei.mov', 'public/videos/nikkei-web.mp4', '1280:720', '1960k'],
   ['public/videos/ornamental.mov', 'public/videos/ornamental-web.mp4', '1920:1080', '2240k'],
+  ['public/videos/ornamentaldesk.mov', 'public/videos/ornamental-session-desktop-web.mp4', '1920:1080', '2240k'],
+  ['public/videos/ornametalmovil.mov', 'public/videos/ornamental-session-mobile-web.mp4', '1280:720', '1400k'],
   ['public/videos/petra.mov', 'public/videos/petra-web.mp4', '1920:1080', '2235k'],
   ['public/videos/pulpo.mp4', 'public/videos/pulpo-web.mp4', '1280:720', '2605k'],
 ];
