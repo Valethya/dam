@@ -81,62 +81,76 @@ const pageDescription = 'Productora audiovisual en Santiago especializada en con
   }, { rootMargin: '300px 0px' });
   document.querySelectorAll('video.card-video').forEach(video => preloadObserver.observe(video));
 
-  // 2. Play/Pause videos based on viewport visibility on hover-capable devices.
-  // On touch devices, playback starts only from the user's first tap.
+  // Keep the selected video until its card leaves the viewport. Re-entering
+  // cards must not interrupt it when the user scrolls back up.
+  let activeCard: Element | null = null;
   if (supportsHover) {
+    const visibility = new Map<Element, number>();
     const videoObserver = new IntersectionObserver(entries => {
+      // Update the whole batch before choosing a video, independent of entry order.
       entries.forEach(entry => {
-        const card = entry.target;
-        const video = card.querySelector('video.card-video');
-
-        if (video instanceof HTMLVideoElement) {
-          if (entry.isIntersecting) {
-            // Pause all other videos first
-            document.querySelectorAll('video.card-video').forEach(otherVideo => {
-              if (otherVideo !== video) {
-                otherVideo.pause();
-              }
-            });
-
-            // Play the current video
-            playFromPoster(video).catch(err => {
-              console.log('Autoplay was prevented by browser security:', err);
-            });
-          } else {
-            // Pause when leaving the viewport
-            video.pause();
-          }
-        }
+        visibility.set(entry.target, entry.isIntersecting ? entry.intersectionRatio : 0);
       });
-    }, { threshold: 0.5 }); // Trigger when 50% of the card is visible
 
-    document.querySelectorAll('.grid .card').forEach(card => {
-      videoObserver.observe(card);
-    });
+      if (activeCard && (visibility.get(activeCard) ?? 0) > 0) return;
+
+      const previousVideo = activeCard?.querySelector('video.card-video');
+      if (previousVideo instanceof HTMLVideoElement) previousVideo.pause();
+      activeCard = null;
+
+      const nextCard = Array.from(document.querySelectorAll('.grid .card')).find(card =>
+        (visibility.get(card) ?? 0) >= 0.5 &&
+        card.querySelector('video.card-video') instanceof HTMLVideoElement
+      );
+      const nextVideo = nextCard?.querySelector('video.card-video');
+      if (!(nextVideo instanceof HTMLVideoElement)) return;
+
+      activeCard = nextCard ?? null;
+      document.querySelectorAll('video.card-video').forEach(otherVideo => {
+        if (otherVideo !== nextVideo) otherVideo.pause();
+      });
+      playFromPoster(nextVideo).catch(err => {
+        console.log('Autoplay was prevented by browser security:', err);
+      });
+    }, { threshold: [0, 0.5] });
+
+    document.querySelectorAll('.grid .card').forEach(card => videoObserver.observe(card));
   }
 
   // 3. Click / Tap & Hover interaction for videos and animated images
   const cards = document.querySelectorAll('.grid .card');
+  if (supportsHover) {
+    let pointerPosition: { x: number; y: number } | null = null;
+    let hoveredCard: Element | null = null;
+    // Scrolling under a stationary cursor can emit enter/leave events. Only
+    // actual pointer movement may override the selected video or pause on exit.
+    document.addEventListener('pointermove', event => {
+      if (event.pointerType !== 'mouse') return;
+      if (pointerPosition?.x === event.clientX && pointerPosition?.y === event.clientY) return;
+      pointerPosition = { x: event.clientX, y: event.clientY };
+      const nextCard = event.target instanceof Element ? event.target.closest('.grid .card') : null;
+      if (nextCard === hoveredCard) return;
+      const previousCard = hoveredCard;
+      hoveredCard = nextCard;
+      const video = nextCard?.querySelector('video.card-video');
+      if (!(video instanceof HTMLVideoElement)) {
+        if (previousCard === activeCard) {
+          const previousVideo = previousCard?.querySelector('video.card-video');
+          if (previousVideo instanceof HTMLVideoElement) previousVideo.pause();
+        }
+        return;
+      }
+      activeCard = nextCard;
+      document.querySelectorAll('video.card-video').forEach(otherVideo => {
+        if (otherVideo !== video) otherVideo.pause();
+      });
+      playFromPoster(video, true).catch(err => console.log('Hover play failed:', err));
+    });
+  }
+
   cards.forEach(card => {
     const video = card.querySelector('video.card-video');
     const img = card.querySelector('img.card-video:not(.poster-cover)');
-
-    // Handle video items
-    if (video instanceof HTMLVideoElement && supportsHover) {
-      card.addEventListener('mouseenter', () => {
-        
-        document.querySelectorAll('video.card-video').forEach(otherVideo => {
-          if (otherVideo !== video) {
-            otherVideo.pause();
-          }
-        });
-        playFromPoster(video, true).catch(err => console.log('Hover play failed:', err));
-      });
-
-      card.addEventListener('mouseleave', () => {
-        video.pause();
-      });
-    }
 
     // Handle animated WebP items with posters
     if (img && supportsHover) {
@@ -166,6 +180,7 @@ const pageDescription = 'Productora audiovisual en Santiago especializada en con
 
       // Handle video play on click/tap
       if (video instanceof HTMLVideoElement) {
+        activeCard = card;
         if (video.paused) {
           
           document.querySelectorAll('video.card-video').forEach(otherVideo => {
