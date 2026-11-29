@@ -81,38 +81,40 @@ const pageDescription = 'Productora audiovisual en Santiago especializada en con
   }, { rootMargin: '300px 0px' });
   document.querySelectorAll('video.card-video').forEach(video => preloadObserver.observe(video));
 
-  // 2. Play/Pause videos based on viewport visibility on hover-capable devices.
-  // On touch devices, playback starts only from the user's first tap.
+  // Keep the selected video until its card leaves the viewport. Re-entering
+  // cards must not interrupt it when the user scrolls back up.
+  let activeCard: Element | null = null;
   if (supportsHover) {
+    const visibility = new Map<Element, number>();
     const videoObserver = new IntersectionObserver(entries => {
+      // Update the whole batch before choosing a video, independent of entry order.
       entries.forEach(entry => {
-        const card = entry.target;
-        const video = card.querySelector('video.card-video');
-
-        if (video instanceof HTMLVideoElement) {
-          if (entry.isIntersecting) {
-            // Pause all other videos first
-            document.querySelectorAll('video.card-video').forEach(otherVideo => {
-              if (otherVideo !== video) {
-                otherVideo.pause();
-              }
-            });
-
-            // Play the current video
-            playFromPoster(video).catch(err => {
-              console.log('Autoplay was prevented by browser security:', err);
-            });
-          } else {
-            // Pause when leaving the viewport
-            video.pause();
-          }
-        }
+        visibility.set(entry.target, entry.isIntersecting ? entry.intersectionRatio : 0);
       });
-    }, { threshold: 0.5 }); // Trigger when 50% of the card is visible
 
-    document.querySelectorAll('.grid .card').forEach(card => {
-      videoObserver.observe(card);
-    });
+      if (activeCard && (visibility.get(activeCard) ?? 0) > 0) return;
+
+      const previousVideo = activeCard?.querySelector('video.card-video');
+      if (previousVideo instanceof HTMLVideoElement) previousVideo.pause();
+      activeCard = null;
+
+      const nextCard = Array.from(document.querySelectorAll('.grid .card')).find(card =>
+        (visibility.get(card) ?? 0) >= 0.5 &&
+        card.querySelector('video.card-video') instanceof HTMLVideoElement
+      );
+      const nextVideo = nextCard?.querySelector('video.card-video');
+      if (!(nextVideo instanceof HTMLVideoElement)) return;
+
+      activeCard = nextCard ?? null;
+      document.querySelectorAll('video.card-video').forEach(otherVideo => {
+        if (otherVideo !== nextVideo) otherVideo.pause();
+      });
+      playFromPoster(nextVideo).catch(err => {
+        console.log('Autoplay was prevented by browser security:', err);
+      });
+    }, { threshold: [0, 0.5] });
+
+    document.querySelectorAll('.grid .card').forEach(card => videoObserver.observe(card));
   }
 
   // 3. Click / Tap & Hover interaction for videos and animated images
@@ -124,7 +126,8 @@ const pageDescription = 'Productora audiovisual en Santiago especializada en con
     // Handle video items
     if (video instanceof HTMLVideoElement && supportsHover) {
       card.addEventListener('mouseenter', () => {
-        
+        activeCard = card;
+
         document.querySelectorAll('video.card-video').forEach(otherVideo => {
           if (otherVideo !== video) {
             otherVideo.pause();
@@ -166,6 +169,7 @@ const pageDescription = 'Productora audiovisual en Santiago especializada en con
 
       // Handle video play on click/tap
       if (video instanceof HTMLVideoElement) {
+        activeCard = card;
         if (video.paused) {
           
           document.querySelectorAll('video.card-video').forEach(otherVideo => {
