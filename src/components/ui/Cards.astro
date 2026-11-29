@@ -1,6 +1,7 @@
 ---
 const {
   url,
+  mobileUrl,
   poster,
   title = "proyecto",
   category,
@@ -14,14 +15,17 @@ const isVideo = url && /\.(mp4|mov|webm)$/i.test(url);
     {isVideo ? (
         <video
             class="card-video"
-            src={url}
+            src={mobileUrl ? undefined : url}
             poster={poster}
-            style={`background-image: url("${poster}"); background-size: cover; background-position: center;`}
+            style={poster ? `background-image: url("${poster}"); background-size: cover; background-position: center;` : undefined}
             muted
             loop
             playsinline
             preload="none"
-        ></video>
+        >
+            {mobileUrl && <source src={mobileUrl} media="(max-width: 767px)" />}
+            {mobileUrl && <source src={url} />}
+        </video>
     ) : (
         <img
             class="card-video"
@@ -32,7 +36,7 @@ const isVideo = url && /\.(mp4|mov|webm)$/i.test(url);
             loading="lazy"
         />
     )}
-    {isVideo && <img class="card-video poster-cover" src={poster} alt="" aria-hidden="true" loading="lazy" />}
+    {isVideo && poster && <img class="card-video poster-cover" src={poster} alt="" aria-hidden="true" loading="lazy" />}
     <div class="card-overlay">
         <div class="card-meta">
             <h3 class="card-title">{title}</h3>
