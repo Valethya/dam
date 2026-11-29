@@ -28,34 +28,8 @@ for (const [inputRel, outputRel, scale, bitrate] of jobs) {
   if (!existsSync(input)) throw new Error(`Video de origen inexistente: ${inputRel}`);
   rmSync(output, { force: true });
 
-  console.log(`[video] optimizando ${inputRel}`);
-  runFfmpeg([
-    '-y',
-    '-i', input,
-    '-map', '0:v:0',
-    '-vf', `scale=${scale}:flags=lanczos`,
-    '-c:v', 'libx264',
-    '-preset', 'medium',
-    '-b:v', bitrate,
-    '-maxrate', bitrate,
-    '-bufsize', `${Math.round(Number.parseInt(bitrate, 10) * 2)}k`,
-    '-pix_fmt', 'yuv420p',
-    '-an',
-    '-movflags', '+faststart',
-    output,
-  ], inputRel);
-
-  rmSync(input, { force: true });
-  console.log(`[video] listo ${outputRel} ${(statSync(output).size / 1024 / 1024).toFixed(2)} MB`);
-}
-
-// Sample the opening six seconds and choose an early, well-exposed frame
-// relative to the video's own brightness and contrast, preserving its grading.
-for (const [, outputRel] of jobs) {
-  const video = resolve(outputRel);
-  const poster = resolve(outputRel.replace(/-web\.mp4$/, '-first-frame.webp'));
   const result = spawnSync(ffmpegPath, [
-    '-v', 'info', '-i', video, '-t', '6', '-an',
+    '-v', 'info', '-i', input, '-t', '6', '-an',
     '-vf', 'fps=5,scale=160:-2,showinfo',
     '-f', 'null', '-',
   ], { encoding: 'utf8', maxBuffer: 32 * 1024 * 1024 });
@@ -70,9 +44,29 @@ for (const [, outputRel] of jobs) {
     f.light >= 18 && f.contrast >= 10 &&
     frames[i + 1]?.score >= reference * 0.8) ?? ranked[0];
   const time = chosen.time;
+  console.log(`[video] recorte ${outputRel} @ ${time}s`);
+  console.log(`[video] optimizando ${inputRel}`);
   runFfmpeg([
-    '-y', '-i', video, '-ss', String(time), '-map', '0:v:0',
+    '-y',
+    '-ss', String(time), '-i', input,
+    '-map', '0:v:0',
+    '-vf', `scale=${scale}:flags=lanczos`,
+    '-c:v', 'libx264',
+    '-preset', 'medium',
+    '-b:v', bitrate,
+    '-maxrate', bitrate,
+    '-bufsize', `${Math.round(Number.parseInt(bitrate, 10) * 2)}k`,
+    '-pix_fmt', 'yuv420p',
+    '-an',
+    '-movflags', '+faststart',
+    output,
+  ], inputRel);
+
+  const poster = resolve(outputRel.replace(/-web\.mp4$/, '-first-frame.webp'));
+  runFfmpeg([
+    '-y', '-i', output, '-map', '0:v:0',
     '-frames:v', '1', '-c:v', 'libwebp', '-lossless', '1', poster,
   ], poster);
-  console.log(`[video] poster listo ${poster} @ ${time}s`);
+  rmSync(input, { force: true });
+  console.log(`[video] listo ${outputRel} ${(statSync(output).size / 1024 / 1024).toFixed(2)} MB`);
 }

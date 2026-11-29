@@ -32,6 +32,7 @@ const isVideo = url && /\.(mp4|mov|webm)$/i.test(url);
             loading="lazy"
         />
     )}
+    {isVideo && <img class="card-video poster-cover" src={poster} alt="" aria-hidden="true" loading="lazy" />}
     <div class="card-overlay">
         <div class="card-meta">
             <h3 class="card-title">{title}</h3>
@@ -39,3 +40,8 @@ const isVideo = url && /\.(mp4|mov|webm)$/i.test(url);
         </div>
     </div>
 </article>
+
+<style>
+  .poster-cover { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; pointer-events: none; }
+  .poster-cover[hidden] { display: none !important; }
+</style>
