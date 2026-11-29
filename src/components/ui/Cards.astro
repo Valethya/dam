@@ -2,6 +2,8 @@
 const {
   url,
   poster,
+  mobileUrl,
+  mobilePoster,
   title = "proyecto",
   category,
   class: className = ""
@@ -14,14 +16,23 @@ const isVideo = url && /\.(mp4|mov|webm)$/i.test(url);
     {isVideo ? (
         <video
             class="card-video"
-            src={url}
+            src={mobileUrl ? undefined : url}
+            data-desktop-src={mobileUrl ? url : undefined}
+            data-mobile-src={mobileUrl}
+            data-desktop-poster={mobileUrl ? poster : undefined}
+            data-mobile-poster={mobilePoster}
             poster={poster}
             style={`background-image: url("${poster}"); background-size: cover; background-position: center;`}
             muted
             loop
             playsinline
             preload="none"
-        ></video>
+        >
+            {mobileUrl && <>
+                <source src={mobileUrl} media="(max-width: 767px)" type="video/mp4" />
+                <source src={url} type="video/mp4" />
+            </>}
+        </video>
     ) : (
         <img
             class="card-video"
@@ -32,7 +43,14 @@ const isVideo = url && /\.(mp4|mov|webm)$/i.test(url);
             loading="lazy"
         />
     )}
-    {isVideo && <img class="card-video poster-cover" src={poster} alt="" aria-hidden="true" loading="lazy" />}
+    {isVideo && (mobilePoster ? (
+        <picture class="poster-cover" aria-hidden="true">
+            <source srcset={mobilePoster} media="(max-width: 767px)" />
+            <img class="card-video" src={poster} alt="" loading="lazy" />
+        </picture>
+    ) : (
+        <img class="card-video poster-cover" src={poster} alt="" aria-hidden="true" loading="lazy" />
+    ))}
     <div class="card-overlay">
         <div class="card-meta">
             <h3 class="card-title">{title}</h3>
