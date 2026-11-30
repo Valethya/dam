@@ -41,13 +41,13 @@
   display: flex;
   align-items: center;
   justify-content: center;
-  gap: 0.16em;
+  gap: 0.10em;
   width: 100%;
   padding-inline: 3vw;
   box-sizing: border-box;
   margin: 0;
   font-family: $font-display;
-  font-size: clamp(1.5rem, 7.5vw, 7.5rem);
+  font-size: min(15vw, 336px);
   color: black;
   line-height: 1;
   letter-spacing: -0.04em;
@@ -60,8 +60,8 @@
   flex: 0 0 auto;
   align-items: center;
   justify-content: center;
-  width: 2.75em;
-  transform: translateY(0.046em);
+  width: 1.457em;
+  transform: translateY(0.01637em);
 }
 
 .hero-logo {
