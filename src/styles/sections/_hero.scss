@@ -42,6 +42,7 @@
   margin: 0;
   font-family: $font-display;
   font-size: $font-hero;
+  color: black;
   line-height: 0.95;
   letter-spacing: -0.04em;
 }
@@ -56,10 +57,9 @@
   --hero-logo-shift-x: 2%;
   --hero-logo-shift-y: -7%;
   display: block;
-  width: clamp(190px, 58vw, 280px);
+  width: 50px;
   max-width: 40vw;
   height: auto;
-  margin: 0 auto;
   opacity: 0;
   transform: translate(
       var(--hero-logo-shift-x),
@@ -71,7 +71,7 @@
   @media (min-width: $bp-tablet) {
     --hero-logo-shift-x: 1.3%;
     --hero-logo-shift-y: 2.5%;
-    width: clamp(620px, 68vw, 1100px);
+    width: 300px;
     max-width: 50vw;
   }
 }
@@ -79,10 +79,7 @@
 @keyframes hero-logo-reveal {
   to {
     opacity: 1;
-    transform: translate(
-        var(--hero-logo-shift-x),
-        var(--hero-logo-shift-y)
-      )
+    transform: translate(var(--hero-logo-shift-x), var(--hero-logo-shift-y))
       scale(1);
   }
 }
@@ -90,10 +87,7 @@
 @media (prefers-reduced-motion: reduce) {
   .hero-logo {
     opacity: 1;
-    transform: translate(
-      var(--hero-logo-shift-x),
-      var(--hero-logo-shift-y)
-    );
+    transform: translate(var(--hero-logo-shift-x), var(--hero-logo-shift-y));
     animation: none;
   }
 }
