@@ -72,6 +72,11 @@
 }
 
 @media (max-width: 767px) {
+  .hero-content {
+    box-sizing: border-box;
+    padding-bottom: 14dvh;
+  }
+
   .hero-title {
     --mobile-brand-width: min(clamp(190px, 58vw, 280px), 40vw, 48dvh);
     flex-direction: column;
@@ -90,6 +95,13 @@
   .hero-title > span:last-child {
     font-size: 0.44em;
     margin-top: 0.07em;
+  }
+}
+
+@media (min-width: 768px) and (max-width: 1024px) and (orientation: portrait) {
+  .hero-content {
+    box-sizing: border-box;
+    padding-bottom: 14dvh;
   }
 }
 
