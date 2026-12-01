@@ -73,7 +73,7 @@
 
 @media (max-width: 767px) {
   .hero-title {
-    --mobile-brand-width: min(64vw, 36dvh, 360px);
+    --mobile-brand-width: min(clamp(190px, 58vw, 280px), 40vw, 48dvh);
     flex-direction: column;
     gap: 0;
     font-size: calc(var(--mobile-brand-width) * 0.73);
@@ -88,7 +88,7 @@
   }
 
   .hero-title > span:last-child {
-    font-size: 0.58em;
+    font-size: 0.44em;
     margin-top: 0.07em;
   }
 }
