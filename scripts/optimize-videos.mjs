@@ -70,3 +70,12 @@ for (const [inputRel, outputRel, scale, bitrate] of jobs) {
   rmSync(input, { force: true });
   console.log(`[video] listo ${outputRel} ${(statSync(output).size / 1024 / 1024).toFixed(2)} MB`);
 }
+
+ // Preserve the original H.264 video stream for the BTS versions.
+for (const [input, output] of [
+  ['public/videos/ornamentaldesk.mov', 'public/videos/ornamental-bts-desk.mp4'],
+  ['public/videos/ornametalmovil.mov', 'public/videos/ornamental-bts-movil.mp4'],
+]) {
+  runFfmpeg(['-y', '-i', input, '-map', '0:v:0', '-c:v', 'copy', '-an', '-movflags', '+faststart', output], input);
+  runFfmpeg(['-y', '-i', output, '-frames:v', '1', '-c:v', 'libwebp', '-lossless', '1', output.replace(/\.mp4$/, '.webp')], output);
+}
