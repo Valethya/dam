@@ -98,6 +98,13 @@
   }
 }
 
+@media (min-width: 768px) and (max-width: 1024px) and (orientation: portrait) {
+  .hero-content {
+    box-sizing: border-box;
+    padding-bottom: 14dvh;
+  }
+}
+
 @keyframes hero-logo-reveal {
   from { opacity: 0; transform: translateY(12px) scale(0.98); }
   to { opacity: 1; transform: translateY(0) scale(1); }
