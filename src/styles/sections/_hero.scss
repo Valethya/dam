@@ -72,6 +72,11 @@
 }
 
 @media (max-width: 767px) {
+  .hero-content {
+    box-sizing: border-box;
+    padding-bottom: 14dvh;
+  }
+
   .hero-title {
     --mobile-brand-width: min(clamp(190px, 58vw, 280px), 40vw, 48dvh);
     flex-direction: column;
