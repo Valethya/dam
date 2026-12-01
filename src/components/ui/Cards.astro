@@ -3,6 +3,7 @@ const {
   url,
   mobileUrl,
   poster,
+  mobilePoster,
   title = "proyecto",
   category,
   class: className = ""
@@ -36,7 +37,7 @@ const isVideo = url && /\.(mp4|mov|webm)$/i.test(url);
             loading="lazy"
         />
     )}
-    {isVideo && poster && <img class="card-video poster-cover" src={poster} alt="" aria-hidden="true" loading="lazy" />}
+    {isVideo && poster && <picture class="poster-cover" aria-hidden="true">{mobilePoster && <source media="(max-width: 767px)" srcset={mobilePoster} />}<img class="card-video" src={poster} alt="" loading="lazy" /></picture>}
     <div class="card-overlay">
         <div class="card-meta">
             <h3 class="card-title">{title}</h3>
@@ -47,5 +48,6 @@ const isVideo = url && /\.(mp4|mov|webm)$/i.test(url);
 
 <style>
   .poster-cover { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; pointer-events: none; }
+  .poster-cover img { width: 100%; height: 100%; object-fit: cover; }
   .poster-cover[hidden] { display: none !important; }
 </style>
